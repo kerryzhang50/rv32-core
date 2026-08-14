@@ -18,6 +18,7 @@ RTL = \
 	../rtl/core/store_unit.sv \
 	../rtl/core/if_id_reg.sv \
 	../rtl/core/id_ex_reg.sv \
+	../rtl/mem/variable_dmem.sv \
     sim_top.sv
 
 build:

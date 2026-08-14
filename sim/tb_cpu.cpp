@@ -29,7 +29,7 @@ int main(int argc,char** argv)
 
     dut->rst = 0;
 
-    for (int cycle = 0; cycle < 10; cycle++)
+    for (int cycle = 0; cycle < 15; cycle++)
     {
         std::cout
             << "Cycle " << std::dec << cycle
@@ -61,7 +61,7 @@ int main(int argc,char** argv)
 
         tick(dut);
 
-        /*
+        /**
         std::cout
             << " dmem.valid = " << +dut->req_valid
             << " write = " << +dut->req_write
@@ -70,7 +70,7 @@ int main(int argc,char** argv)
             << " stall = " << +dut->dbg_stall
             << " resp.valid = " << +dut->resp_valid
             << std::endl;
-        */
+        /**/
         std::cout << std::endl;
     }
 

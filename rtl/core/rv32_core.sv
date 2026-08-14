@@ -77,7 +77,6 @@ module rv32_core
 
     // Program counter
     logic [31:0] pc;
-    logic [31:0] pc_next;
 
     // Writeback data
     logic [31:0] writeback_data;
@@ -111,11 +110,6 @@ module rv32_core
     logic [31:0] store_wdata;
     logic [3:0]  store_wstrb;
 
-    // Stall
-    logic stall;
-    logic start_load;
-    logic finish_load;
-
     // ID/EX input signals
     id_ex_t id_ex_in;
     id_ex_t id_ex_out;
@@ -128,13 +122,6 @@ module rv32_core
     // Redirect signals for branching
     logic        redirect;
     logic [31:0] redirect_pc;
-
-    // Branch target
-    logic [31:0] branch_target;
-
-    // Jump targets
-    logic [31:0] jal_target;
-    logic [31:0] jalr_target;
 
     // Forwarding signals
     logic [31:0] forwarded_rs1;
@@ -156,10 +143,8 @@ module rv32_core
 
     // Memory-wait state
     logic mem_stall;
-    logic start_mem;
-    logic finish_mem;
 
-    // Memory pending state
+    // Outstanding load state
     logic mem_pending;
 
     // Load metadata
@@ -176,8 +161,6 @@ module rv32_core
 
     // LOGIC
 
-    assign finish_load = stall && dmem_resp.valid;
-
     assign alu_operand_a =
         (id_ex_out.control.alu_a_sel == ALU_A_PC)
             ? id_ex_out.pc
@@ -190,9 +173,6 @@ module rv32_core
 
     // Simple Memory
     assign imem_addr = pc;
-    //assign instruction = imem_rdata;
-
-    //assign rf_we = (!stall && reg_write && !mem_read && rd != 0) || finish_load;
 
     // Debug variables
     assign dbg_pc = pc;
@@ -225,6 +205,8 @@ module rv32_core
     assign id_ex_in.funct3      = funct3;
 
     always_comb begin
+        control = '0;
+
         control.reg_write = reg_write;
         control.mem_read  = mem_read;
         control.mem_write = mem_write;
@@ -256,8 +238,6 @@ module rv32_core
             (load_rd != 5'd0)
         );
 
-    assign branch_target = id_ex_out.pc + id_ex_out.immediate;
-
     always_comb begin
         redirect = 1'b0;
         redirect_pc = pc + 32'd4;
@@ -288,47 +268,6 @@ module rv32_core
             pc <= pc + 32'd4;
     end
 
-/*
-    always_ff @(posedge clk) begin
-        if (rst) begin
-            pc <= 0;
-            stall <= 0;
-        end
-        else begin
-            if (finish_load) begin
-                stall <= 0;
-                pc <= pc_next;
-            end
-            else if (start_load)
-                stall <= 1;
-            else if (!stall)
-                pc <= pc_next;
-        end
-    end
-
-    // PC_next MUX
-    always_comb begin
-        unique case (pc_sel)
-            PC_PLUS_4:
-                pc_next = pc + 32'd4;
-
-            PC_JAL:
-                pc_next = pc + immediate;
-
-            PC_JALR:
-                pc_next = (rs1_data + immediate) & 32'hFFFF_FFFE;
-
-            PC_BRANCH:
-                if (take_branch)
-                    pc_next = pc + immediate;
-                else
-                    pc_next = pc + 4;
-
-            default:
-                pc_next = pc + 32'd4;
-        endcase
-    end
-*/
     // Writeback MUX
     always_comb begin
         if (load_wb) begin
@@ -427,21 +366,6 @@ module rv32_core
             (uses_rs2 && (id_ex_out.rd == rs2))
         );
 
-    assign start_mem =
-        id_ex_out.valid &&
-        (id_ex_out.control.mem_read ||
-        id_ex_out.control.mem_write) &&
-        !mem_stall;
-
-    assign finish_mem =
-        mem_stall &&
-        dmem_resp.valid;
-
-    assign start_load =
-        id_ex_out.valid &&
-        id_ex_out.control.mem_read &&
-        !mem_stall;
-
     always_ff @(posedge clk) begin
         if (rst) begin
             mem_pending <= 1'b0;
@@ -501,8 +425,8 @@ module rv32_core
 
     assign dbg_branch          = id_ex_out.control.branch;
     assign dbg_take_branch     = take_branch;
-    assign dbg_branch_rs1     = id_ex_out.rs1_data;
-    assign dbg_branch_rs2     = id_ex_out.rs2_data;
+    assign dbg_branch_rs1     = forwarded_rs1;
+    assign dbg_branch_rs2     = forwarded_rs2;
     assign dbg_redirect       = redirect;
     assign dbg_redirect_pc    = redirect_pc;
 
@@ -559,17 +483,6 @@ module rv32_core
         .read_data2(rs2_data)
     );
 
-    /*
-    alu alu0(
-        .a(alu_operand_a),
-        .b(alu_operand_b),
-
-        .alu_op(alu_op),
-
-        .result(alu_result)
-    );
-    */
-
     alu alu0(
         .a(alu_operand_a),
         .b(alu_operand_b),
@@ -585,7 +498,7 @@ module rv32_core
 
         .take_branch(take_branch)
     );
-
+    /**
     simple_dmem #(
         .DEPTH(256)
     ) dmem (
@@ -599,7 +512,27 @@ module rv32_core
         .resp_valid(dmem_resp.valid),
         .resp_rdata(dmem_resp.rdata)
     );
+    /**/
 
+    /**/
+    variable_dmem #(
+        .DEPTH(256),
+        .READ_LATENCY(1),
+        .RANDOM_LATENCY(1'b1),
+        .MIN_LATENCY(1),
+        .MAX_LATENCY(5)
+    ) dmem (
+        .clk(clk),
+        .rst(rst),
+        .req_valid(dmem_req.valid),
+        .req_write(dmem_req.write),
+        .req_addr(dmem_req.addr),
+        .req_wdata(dmem_req.wdata),
+        .req_wstrb(dmem_req.wstrb),
+        .resp_valid(dmem_resp.valid),
+        .resp_rdata(dmem_resp.rdata)
+    );
+    /**/
     load_unit lu(
         .mem_word(dmem_resp.rdata),
         .addr_offset(load_addr_offset),
