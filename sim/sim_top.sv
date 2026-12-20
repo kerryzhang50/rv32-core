@@ -25,7 +25,9 @@ module sim_top
     output logic [31:0] dbg_branch_rs1,
     output logic [31:0] dbg_branch_rs2,
     output logic dbg_redirect,
-    output logic [31:0] dbg_redirect_pc
+    output logic [31:0] dbg_redirect_pc,
+
+    output logic [31:0] dbg_x3
 );
 
 logic [31:0] imem_addr;
@@ -60,10 +62,12 @@ rv32_core core(
     .dbg_branch_rs1(dbg_branch_rs1),
     .dbg_branch_rs2(dbg_branch_rs2),
     .dbg_redirect(dbg_redirect),
-    .dbg_redirect_pc(dbg_redirect_pc)
+    .dbg_redirect_pc(dbg_redirect_pc),
+
+    .dbg_x3(dbg_x3)
 );
 
-imem #(
+simple_imem #(
     .INIT_FILE("../tests/hex/branch_test.hex")
 ) imem0(
     .addr(imem_addr),

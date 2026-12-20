@@ -12,7 +12,7 @@ RTL = \
     ../rtl/core/control_decoder.sv \
     ../rtl/core/imm_gen.sv \
     ../rtl/core/instr_fields.sv \
-    ../rtl/mem/imem.sv \
+    ../rtl/mem/simple_imem.sv \
 	../rtl/mem/simple_dmem.sv \
 	../rtl/core/load_unit.sv \
 	../rtl/core/store_unit.sv \

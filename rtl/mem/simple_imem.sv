@@ -1,4 +1,4 @@
-module imem
+module simple_imem
 #(
     parameter string INIT_FILE = "program.hex"
 )

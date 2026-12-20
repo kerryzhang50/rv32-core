@@ -31,7 +31,12 @@ module rv32_core
     output logic [31:0] dbg_branch_rs1,
     output logic [31:0] dbg_branch_rs2,
     output logic dbg_redirect,
-    output logic [31:0] dbg_redirect_pc
+    output logic [31:0] dbg_redirect_pc,
+
+    output logic [31:0] dbg_x3,
+    output logic [4:0] dbg_wb_rd,
+    output logic [31:0] dbg_wb_data,
+    output logic        dbg_wb_valid
 );  
     // VARIABLES
 
@@ -514,7 +519,7 @@ module rv32_core
     );
     /**/
 
-    /**/
+    /**
     variable_dmem #(
         .DEPTH(256),
         .READ_LATENCY(1),
